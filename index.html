@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#09254a">
+<title>THE DEUCE</title>
+
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #09254a;
+  color: white;
+  min-height: 100vh;
+  padding: 24px;
+}
+.container {
+  max-width: 420px;
+  margin: 35px auto;
+  text-align: center;
+}
+.logo {
+  font-size: 85px;
+  font-weight: 900;
+  color: #ffd447;
+}
+h1 {
+  color: #ffd447;
+  font-size: 38px;
+  margin: 5px 0;
+}
+.subtitle {
+  color: #c5d5ed;
+  font-size: 15px;
+  letter-spacing: 1px;
+}
+.card {
+  background: #123d75;
+  border: 1px solid #315789;
+  border-radius: 18px;
+  padding: 24px;
+  margin-top: 30px;
+}
+input, button {
+  width: 100%;
+  padding: 15px;
+  margin-top: 12px;
+  border-radius: 9px;
+  font-size: 16px;
+  border: none;
+}
+input {
+  background: white;
+  color: #111;
+}
+button {
+  background: #ffd447;
+  color: #09254a;
+  font-weight: bold;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.5;
+}
+#status {
+  color: #ffd447;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.tile {
+  background: #123d75;
+  border-left: 4px solid #ffd447;
+  border-radius: 10px;
+  padding: 18px;
+  margin-top: 12px;
+  text-align: left;
+}
+footer {
+  margin-top: 30px;
+  color: #c5d5ed;
+  font-size: 12px;
+}
+[hidden] { display: none !important; }
+</style>
+</head>
+
+<body>
+<div class="container">
+  <div class="logo">2</div>
+  <h1>THE DEUCE</h1>
+  <p class="subtitle">VIGILANT HOSE COMPANY 2</p>
+
+  <div id="login" class="card">
+    <h2>Members Only</h2>
+    <form id="loginForm">
+      <input id="email" type="email"
+        placeholder="Email address"
+        autocomplete="username" required>
+
+      <input id="password" type="password"
+        placeholder="Password"
+        autocomplete="current-password" required>
+
+      <button id="loginButton" type="submit">
+        SIGN IN
+      </button>
+    </form>
+  </div>
+
+  <p id="status" role="status"></p>
+
+  <div id="dashboard" hidden>
+    <h2 id="welcome"></h2>
+    <p id="role"></p>
+
+    <div class="tile">📢 Announcements</div>
+    <div class="tile">🚒 Engine 212 Inventory</div>
+    <div class="tile">🧹 House Cleaning</div>
+    <div class="tile">📅 Training & Events</div>
+    <div class="tile">👥 Member Directory</div>
+    <div class="tile">📁 Department Documents</div>
+    <div class="tile" id="admin" hidden>
+      🛡️ Administration
+    </div>
+
+    <p>Additional features coming soon.</p>
+    <button id="logout">SIGN OUT</button>
+  </div>
+
+  <footer>
+    THE DEUCE | PRIVATE MEMBER ACCESS
+  </footer>
+</div>
+
+<script type="module">
+import { initializeApp } from
+"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+
+import {
+  getAuth,
+  signInWithEmailAndPassword,
+  onAuthStateChanged,
+  signOut
+} from
+"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+
+import {
+  getFirestore,
+  doc,
+  getDoc
+} from
+"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyADu7dezKGK3_8biK8aaunHE0eQSv3aaJc",
+  authDomain: "vigi2lant-hose-2.firebaseapp.com",
+  projectId: "vigi2lant-hose-2",
+  storageBucket: "vigi2lant-hose-2.firebasestorage.app",
+  messagingSenderId: "119205160879",
+  appId: "1:119205160879:web:e9ddc1872467811d0f715a"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const el = id => document.getElementById(id);
+const status = el("status");
+
+el("loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  el("loginButton").disabled = true;
+  status.textContent = "Signing in...";
+
+  try {
+    await signInWithEmailAndPassword(
+      auth,
+      el("email").value.trim(),
+      el("password").value
+    );
+    el("password").value = "";
+  } catch (error) {
+    status.textContent =
+      "Unable to sign in. Check your credentials.";
+  } finally {
+    el("loginButton").disabled = false;
+  }
+});
+
+onAuthStateChanged(auth, async user => {
+  el("dashboard").hidden = true;
+  el("admin").hidden = true;
+
+  if (!user) {
+    el("login").hidden = false;
+    return;
+  }
+
+  el("login").hidden = true;
+  status.textContent = "Verifying membership...";
+
+  try {
+    const snapshot = await getDoc(
+      doc(db, "members", user.uid)
+    );
+
+    if (auth.currentUser?.uid !== user.uid) return;
+
+    if (!snapshot.exists()) {
+      throw new Error("Membership not found");
+    }
+
+    const member = snapshot.data();
+
+    if (member.active !== true ||
+        member.approved !== true) {
+      throw new Error("Membership not approved");
+    }
+
+    el("welcome").textContent =
+      "Welcome, " + (member.name || "Member");
+
+    el("role").textContent =
+      String(member.role || "member").toUpperCase();
+
+    el("admin").hidden =
+      !["officer", "trustee"].includes(member.role);
+
+    el("dashboard").hidden = false;
+    status.textContent = "";
+
+  } catch (error) {
+    status.textContent =
+      "Membership access denied or unavailable. Contact an administrator.";
+    await signOut(auth);
+  }
+});
+
+el("logout").addEventListener("click", async () => {
+  el("dashboard").hidden = true;
+  await signOut(auth);
+  status.textContent = "Signed out.";
+});
+</script>
+</body>
+</html>
