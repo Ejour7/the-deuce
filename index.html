@@ -6,244 +6,51 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#09254a">
 <title>THE DEUCE</title>
-
 <style>
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: #09254a;
-  color: white;
-  min-height: 100vh;
-  padding: 24px;
-}
-.container {
-  max-width: 420px;
-  margin: 35px auto;
-  text-align: center;
-}
-.logo {
-  font-size: 85px;
-  font-weight: 900;
-  color: #ffd447;
-}
-h1 {
-  color: #ffd447;
-  font-size: 38px;
-  margin: 5px 0;
-}
-.subtitle {
-  color: #c5d5ed;
-  font-size: 15px;
-  letter-spacing: 1px;
-}
-.card {
-  background: #123d75;
-  border: 1px solid #315789;
-  border-radius: 18px;
-  padding: 24px;
-  margin-top: 30px;
-}
-input, button {
-  width: 100%;
-  padding: 15px;
-  margin-top: 12px;
-  border-radius: 9px;
-  font-size: 16px;
-  border: none;
-}
-input {
-  background: white;
-  color: #111;
-}
-button {
-  background: #ffd447;
-  color: #09254a;
-  font-weight: bold;
-  cursor: pointer;
-}
-button:disabled {
-  opacity: 0.5;
-}
-#status {
-  color: #ffd447;
-  font-size: 14px;
-  line-height: 1.5;
-}
-.tile {
-  background: #123d75;
-  border-left: 4px solid #ffd447;
-  border-radius: 10px;
-  padding: 18px;
-  margin-top: 12px;
-  text-align: left;
-}
-footer {
-  margin-top: 30px;
-  color: #c5d5ed;
-  font-size: 12px;
-}
-[hidden] { display: none !important; }
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#09254a;color:white;min-height:100vh;padding:24px}.container{max-width:420px;margin:35px auto;text-align:center}.logo{font-size:85px;font-weight:900;color:#ffd447}h1{color:#ffd447;font-size:38px;margin:5px 0}.subtitle{color:#c5d5ed;font-size:15px;letter-spacing:1px}.card{background:#123d75;border:1px solid #315789;border-radius:18px;padding:24px;margin-top:30px}input,button{width:100%;padding:15px;margin-top:12px;border-radius:9px;font-size:16px;border:none}input{background:white;color:#111}button{background:#ffd447;color:#09254a;font-weight:bold;cursor:pointer}button:disabled{opacity:.5;cursor:default}#status,#adminStatus{color:#ffd447;font-size:14px;line-height:1.5}.tile{background:#123d75;color:white;border-left:4px solid #ffd447;border-radius:10px;padding:18px;margin-top:12px;text-align:left;font-weight:normal}.member{background:#09254a;border:1px solid #315789;border-radius:12px;padding:16px;margin-top:14px;text-align:left;overflow-wrap:anywhere}.member h3{margin:0 0 8px}.member p{margin:6px 0;color:#c5d5ed;font-size:14px}.secondary{background:#315789;color:white}.danger{background:#9d3030;color:white}footer{margin-top:30px;color:#c5d5ed;font-size:12px}[hidden]{display:none!important}
 </style>
 </head>
-
-<body>
-<div class="container">
-  <div class="logo">2</div>
-  <h1>THE DEUCE</h1>
-  <p class="subtitle">VIGILANT HOSE COMPANY 2</p>
-
-  <div id="login" class="card">
-    <h2>Members Only</h2>
-    <form id="loginForm">
-      <input id="email" type="email"
-        placeholder="Email address"
-        autocomplete="username" required>
-
-      <input id="password" type="password"
-        placeholder="Password"
-        autocomplete="current-password" required>
-
-      <button id="loginButton" type="submit">
-        SIGN IN
-      </button>
-    </form>
-  </div>
-
-  <p id="status" role="status"></p>
-
-  <div id="dashboard" hidden>
-    <h2 id="welcome"></h2>
-    <p id="role"></p>
-
-    <div class="tile">📢 Announcements</div>
-    <div class="tile">🚒 Engine 212 Inventory</div>
-    <div class="tile">🧹 House Cleaning</div>
-    <div class="tile">📅 Training & Events</div>
-    <div class="tile">👥 Member Directory</div>
-    <div class="tile">📁 Department Documents</div>
-    <div class="tile" id="admin" hidden>
-      🛡️ Administration
-    </div>
-
-    <p>Additional features coming soon.</p>
-    <button id="logout">SIGN OUT</button>
-  </div>
-
-  <footer>
-    THE DEUCE | PRIVATE MEMBER ACCESS
-  </footer>
-</div>
-
+<body><div class="container">
+<div class="logo">2</div><h1>THE DEUCE</h1><p class="subtitle">VIGILANT HOSE COMPANY 2</p>
+<div id="login" class="card"><h2>Members Only</h2><form id="loginForm"><input id="email" type="email" placeholder="Email address" autocomplete="username" required><input id="password" type="password" placeholder="Password" autocomplete="current-password" required><button id="loginButton" type="submit">SIGN IN</button></form></div>
+<p id="status" role="status"></p>
+<div id="dashboard" hidden><h2 id="welcome"></h2><p id="role"></p>
+<div class="tile">📢 Announcements</div><div class="tile">🚒 Engine 212 Inventory</div><div class="tile">🧹 House Cleaning</div><div class="tile">📅 Training &amp; Events</div><div class="tile">👥 Member Directory</div><div class="tile">📁 Department Documents</div>
+<button class="tile" id="admin" hidden>🛡️ Administration</button><p>Additional features coming soon.</p><button id="logout">SIGN OUT</button></div>
+<section id="adminPanel" class="card" hidden><h2>Member Management</h2><button id="back" class="secondary">← Back to dashboard</button><button id="refresh" class="secondary">Refresh members</button><p id="adminStatus" role="status"></p><div id="memberList"></div></section>
+<footer>THE DEUCE | PRIVATE MEMBER ACCESS</footer></div>
 <script type="module">
-import { initializeApp } from
-"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-
-import {
-  getAuth,
-  signInWithEmailAndPassword,
-  onAuthStateChanged,
-  signOut
-} from
-"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-
-import {
-  getFirestore,
-  doc,
-  getDoc
-} from
-"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-
-const firebaseConfig = {
-  apiKey: "AIzaSyADu7dezKGK3_8biK8aaunHE0eQSv3aaJc",
-  authDomain: "vigi2lant-hose-2.firebaseapp.com",
-  projectId: "vigi2lant-hose-2",
-  storageBucket: "vigi2lant-hose-2.firebasestorage.app",
-  messagingSenderId: "119205160879",
-  appId: "1:119205160879:web:e9ddc1872467811d0f715a"
-};
-
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
-
-const el = id => document.getElementById(id);
-const status = el("status");
-
-el("loginForm").addEventListener("submit", async e => {
-  e.preventDefault();
-  el("loginButton").disabled = true;
-  status.textContent = "Signing in...";
-
-  try {
-    await signInWithEmailAndPassword(
-      auth,
-      el("email").value.trim(),
-      el("password").value
-    );
-    el("password").value = "";
-  } catch (error) {
-    status.textContent =
-      "Unable to sign in. Check your credentials.";
-  } finally {
-    el("loginButton").disabled = false;
-  }
-});
-
-onAuthStateChanged(auth, async user => {
-  el("dashboard").hidden = true;
-  el("admin").hidden = true;
-
-  if (!user) {
-    el("login").hidden = false;
-    return;
-  }
-
-  el("login").hidden = true;
-  status.textContent = "Verifying membership...";
-
-  try {
-    const snapshot = await getDoc(
-      doc(db, "members", user.uid)
-    );
-
-    if (auth.currentUser?.uid !== user.uid) return;
-
-    if (!snapshot.exists()) {
-      throw new Error("Membership not found");
-    }
-
-    const member = snapshot.data();
-
-    if (member.active !== true ||
-        member.approved !== true) {
-      throw new Error("Membership not approved");
-    }
-
-    el("welcome").textContent =
-      "Welcome, " + (member.name || "Member");
-
-    el("role").textContent =
-      String(member.role || "member").toUpperCase();
-
-    el("admin").hidden =
-      !["officer", "trustee"].includes(member.role);
-
-    el("dashboard").hidden = false;
-    status.textContent = "";
-
-  } catch (error) {
-    status.textContent =
-      "Membership access denied or unavailable. Contact an administrator.";
-    await signOut(auth);
-  }
-});
-
-el("logout").addEventListener("click", async () => {
-  el("dashboard").hidden = true;
-  await signOut(auth);
-  status.textContent = "Signed out.";
-});
-</script>
-</body>
-</html>
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
+import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
+import {getFirestore,doc,getDocFromServer,collection,getDocsFromServer,updateDoc} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
+const firebaseConfig={apiKey:'AIzaSyADu7dezKGK3_8biK8aaunHE0eQSv3aaJc',authDomain:'vigi2lant-hose-2.firebaseapp.com',projectId:'vigi2lant-hose-2',storageBucket:'vigi2lant-hose-2.firebasestorage.app',messagingSenderId:'119205160879',appId:'1:119205160879:web:e9ddc1872467811d0f715a'};
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+const el=id=>document.getElementById(id),status=el('status');
+let profile=null, generation=0,busy=false;
+const isAdmin=m=>m&&(m.superAdmin===true||['officer','trustee'].includes(m.role));
+function clearPanel(){generation++;el('adminPanel').hidden=true;el('memberList').replaceChildren();el('adminStatus').textContent='';}
+async function membership(uid){const s=await getDocFromServer(doc(db,'members',uid));const m=s.data();if(!m||m.active!==true||m.approved!==true)throw new Error('Membership denied');return m;}
+function showProfile(m){profile=m;el('welcome').textContent='Welcome, '+(m.name||'Member');el('role').textContent=String(m.role||'member').toUpperCase()+(m.superAdmin===true?' · SUPER ADMIN':'');el('admin').hidden=!isAdmin(m);}
+el('loginForm').addEventListener('submit',async e=>{e.preventDefault();el('loginButton').disabled=true;status.textContent='Signing in...';try{await signInWithEmailAndPassword(auth,el('email').value.trim(),el('password').value);el('password').value='';}catch{status.textContent='Unable to sign in. Check your credentials.';}finally{el('loginButton').disabled=false;}});
+onAuthStateChanged(auth,async user=>{clearPanel();profile=null;el('dashboard').hidden=true;el('admin').hidden=true;el('login').hidden=!!user;if(!user)return;status.textContent='Verifying membership...';try{const m=await membership(user.uid);if(auth.currentUser?.uid!==user.uid)return;showProfile(m);el('dashboard').hidden=false;status.textContent='';}catch{if(auth.currentUser?.uid!==user.uid)return;status.textContent='Membership access denied or unavailable. Contact an administrator.';await signOut(auth);}});
+el('logout').onclick=async()=>{clearPanel();el('dashboard').hidden=true;try{await signOut(auth);status.textContent='Signed out.';}catch{status.textContent='Sign out failed. Try again.';el('dashboard').hidden=false;}};
+el('admin').onclick=()=>{if(!isAdmin(profile))return;el('dashboard').hidden=true;el('adminPanel').hidden=false;loadMembers();};
+el('back').onclick=()=>{clearPanel();el('dashboard').hidden=!profile;};el('refresh').onclick=()=>loadMembers();
+function addText(parent,tag,value){const node=document.createElement(tag);node.textContent=value;parent.append(node);return node;}
+function permitted(actor,target,uid,actorUid){return actorUid!==uid&&target.superAdmin!==true&&(actor.superAdmin===true||(['officer','trustee'].includes(actor.role)&&target.role==='firefighter'));}
+async function loadMembers(message=''){
+ const uid=auth.currentUser?.uid;if(!uid||el('adminPanel').hidden)return;const ticket=++generation;const current=()=>ticket===generation&&auth.currentUser?.uid===uid&&!el('adminPanel').hidden;
+ el('memberList').replaceChildren();el('adminStatus').textContent='Loading members...';
+ try{const actor=await membership(uid);if(!current())return;showProfile(actor);if(!isAdmin(actor)){clearPanel();el('dashboard').hidden=false;status.textContent='Administrator access is no longer available.';return;}
+ const snap=await getDocsFromServer(collection(db,'members'));if(!current())return;
+ const rows=snap.docs.sort((a,b)=>String(a.data().name||'').localeCompare(String(b.data().name||'')));
+ for(const record of rows){const m=record.data(),id=record.id;const card=document.createElement('div');card.className='member';el('memberList').append(card);addText(card,'h3',m.name||'Unnamed member');addText(card,'p',String(m.role||'Unknown role')+(m.superAdmin===true?' · Super Admin':''));addText(card,'p',(m.active===true?'Active':'Inactive')+' · '+(m.approved===true?'Approved':'Not approved'));
+ if(!permitted(actor,m,id,uid)){addText(card,'p',id===uid?'Your account — protected':'Account protected from your role');continue;}
+ function action(label,field,value,cls=''){const b=addText(card,'button',label);b.type='button';b.className=cls;b.onclick=()=>changeMember(id,field,value,label,m[field]);}
+ if(actor.superAdmin===true){for(const [role,label] of [['officer','Promote to Officer'],['trustee','Promote to Trustee'],['firefighter','Demote to Firefighter']])if(m.role!==role)action(label,'role',role);}
+ action(m.active===true?'Deactivate Member':'Activate Member','active',m.active!==true,m.active===true?'danger':'');action(m.approved===true?'Revoke Approval':'Approve Member','approved',m.approved!==true,m.approved===true?'danger':'');}
+ el('adminStatus').textContent=message||`${rows.length} member(s)`;
+ }catch{if(current())el('adminStatus').textContent='Unable to load members. Check your connection and administrator permissions.';}
+}
+async function changeMember(id,field,value,label,expected){if(busy)return;const uid=auth.currentUser?.uid;if(!uid||!confirm(label+'?'))return;busy=true;el('adminStatus').textContent='Saving...';try{const actor=await membership(uid);const target=(await getDocFromServer(doc(db,'members',id))).data();if(auth.currentUser?.uid!==uid||!target||!permitted(actor,target,id,uid)||!isAdmin(actor)||(field==='role'&&actor.superAdmin!==true))throw new Error('Permission denied');if(target[field]!==expected)throw new Error('Member changed');await updateDoc(doc(db,'members',id),{[field]:value});if(auth.currentUser?.uid===uid)await loadMembers('Member updated successfully.');}catch{if(auth.currentUser?.uid===uid)await loadMembers('Update failed or member changed. Review the refreshed list and try again.');}finally{busy=false;}}
+</script></body></html>
