@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#09254a">
@@ -14,27 +15,63 @@
 <div class="logo">2</div><h1>THE DEUCE</h1><p class="subtitle">VIGILANT HOSE COMPANY 2</p>
 <div id="login" class="card"><h2>Members Only</h2><form id="loginForm"><input id="email" type="email" placeholder="Email address" autocomplete="username" required><input id="password" type="password" placeholder="Password" autocomplete="current-password" required><button id="loginButton" type="submit">SIGN IN</button></form></div>
 <p id="status" role="status"></p>
+<section id="join" class="card" hidden><h2>Member Invitation</h2><p>Use the email address your administrator invited.</p><form id="joinForm"><input id="joinEmail" type="email" placeholder="Invited email" required autocomplete="username"><input id="joinPassword" type="password" minlength="6" placeholder="Password (6+ characters)" required autocomplete="new-password"><button id="createAccount" type="submit">CREATE ACCOUNT</button><button id="existingAccount" type="button" class="secondary">Sign in to existing account</button></form></section>
+<section id="pending" class="card" hidden><h2 id="pendingTitle">Membership</h2><p id="pendingMessage"></p><button id="verify" hidden>Send verification email</button><button id="checkMembership">Check status / continue</button><button id="pendingLogout" class="secondary">Sign out</button></section>
 <div id="dashboard" hidden><h2 id="welcome"></h2><p id="role"></p>
 <div class="tile">📢 Announcements</div><div class="tile">🚒 Engine 212 Inventory</div><div class="tile">🧹 House Cleaning</div><div class="tile">📅 Training &amp; Events</div><div class="tile">👥 Member Directory</div><div class="tile">📁 Department Documents</div>
 <button class="tile" id="admin" hidden>🛡️ Administration</button><p>Additional features coming soon.</p><button id="logout">SIGN OUT</button></div>
-<section id="adminPanel" class="card" hidden><h2>Member Management</h2><button id="back" class="secondary">← Back to dashboard</button><button id="refresh" class="secondary">Refresh members</button><p id="adminStatus" role="status"></p><div id="memberList"></div></section>
+<section id="adminPanel" class="card" hidden><h2>Member Management</h2><button id="back" class="secondary">← Back to dashboard</button><button id="refresh" class="secondary">Refresh members</button><p id="adminStatus" role="status"></p><div id="memberList"></div><hr><h2>Invite New Member</h2><form id="inviteForm"><input id="inviteName" placeholder="Full name" maxlength="120" required><input id="inviteEmail" type="email" placeholder="Email address" maxlength="254" required><button id="generateInvite">GENERATE INVITATION</button></form><p id="inviteStatus" role="status"></p><h2>Invitations</h2><button id="refreshInvites" class="secondary">Refresh invitations</button><div id="inviteList"></div></section>
 <footer>THE DEUCE | PRIVATE MEMBER ACCESS</footer></div>
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
-import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
-import {getFirestore,doc,getDocFromServer,collection,getDocsFromServer,updateDoc} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
+import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut,createUserWithEmailAndPassword,sendEmailVerification,reload,getIdToken} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
+import {getFirestore,doc,getDocFromServer,collection,getDocsFromServer,updateDoc,setDoc,serverTimestamp,Timestamp,writeBatch} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 const firebaseConfig={apiKey:'AIzaSyADu7dezKGK3_8biK8aaunHE0eQSv3aaJc',authDomain:'vigi2lant-hose-2.firebaseapp.com',projectId:'vigi2lant-hose-2',storageBucket:'vigi2lant-hose-2.firebasestorage.app',messagingSenderId:'119205160879',appId:'1:119205160879:web:e9ddc1872467811d0f715a'};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const el=id=>document.getElementById(id),status=el('status');
-let profile=null, generation=0,busy=false;
+let profile=null, generation=0,busy=false,inviteBusy=false,inviteGeneration=0;
 const isAdmin=m=>m&&(m.superAdmin===true||['officer','trustee'].includes(m.role));
-function clearPanel(){generation++;el('adminPanel').hidden=true;el('memberList').replaceChildren();el('adminStatus').textContent='';}
+function clearPanel(){generation++;inviteGeneration++;el('adminPanel').hidden=true;el('memberList').replaceChildren();el('inviteList').replaceChildren();el('inviteStatus').textContent='';el('inviteForm').reset();el('adminStatus').textContent='';}
 async function membership(uid){const s=await getDocFromServer(doc(db,'members',uid));const m=s.data();if(!m||m.active!==true||m.approved!==true)throw new Error('Membership denied');return m;}
 function showProfile(m){profile=m;el('welcome').textContent='Welcome, '+(m.name||'Member');el('role').textContent=String(m.role||'member').toUpperCase()+(m.superAdmin===true?' · SUPER ADMIN':'');el('admin').hidden=!isAdmin(m);}
 el('loginForm').addEventListener('submit',async e=>{e.preventDefault();el('loginButton').disabled=true;status.textContent='Signing in...';try{await signInWithEmailAndPassword(auth,el('email').value.trim(),el('password').value);el('password').value='';}catch{status.textContent='Unable to sign in. Check your credentials.';}finally{el('loginButton').disabled=false;}});
-onAuthStateChanged(auth,async user=>{clearPanel();profile=null;el('dashboard').hidden=true;el('admin').hidden=true;el('login').hidden=!!user;if(!user)return;status.textContent='Verifying membership...';try{const m=await membership(user.uid);if(auth.currentUser?.uid!==user.uid)return;showProfile(m);el('dashboard').hidden=false;status.textContent='';}catch{if(auth.currentUser?.uid!==user.uid)return;status.textContent='Membership access denied or unavailable. Contact an administrator.';await signOut(auth);}});
+let inviteId=new URLSearchParams(location.search).get('invite')||'';
+if(!/^[a-f0-9]{64}$/.test(inviteId))inviteId='';
+const baseURL=location.origin+location.pathname;
+const inviteURL=id=>baseURL+'?invite='+encodeURIComponent(id);
+let authCheck=0;
+function pending(title,message,verify=false){el('pending').hidden=false;el('pendingTitle').textContent=title;el('pendingMessage').textContent=message;el('verify').hidden=!verify;}
+async function checkUser(user){
+ const ticket=++authCheck;const current=()=>ticket===authCheck&&auth.currentUser?.uid===user?.uid;
+ clearPanel();profile=null;el('dashboard').hidden=true;el('admin').hidden=true;el('pending').hidden=true;el('login').hidden=!!user||!!inviteId;el('join').hidden=!!user||!inviteId;
+ if(!user)return;
+ status.textContent='Checking membership...';
+ try{
+  await reload(user);await getIdToken(user,true);if(!current())return;
+  let snap=await getDocFromServer(doc(db,'members',user.uid));if(!current())return;
+  if(!snap.exists()&&inviteId){
+   if(!user.emailVerified){pending('Verify your email','Send a verification email, open its link, then return here and check status.',true);status.textContent='';return;}
+   const id=inviteId,ref=doc(db,'invitations',id);const invitation=(await getDocFromServer(ref)).data();if(!current())return;
+   if(!invitation||invitation.email!==user.email||invitation.status!=='pending')throw Error('Invitation unavailable');
+   const batch=writeBatch(db);batch.set(doc(db,'members',user.uid),{name:invitation.name,email:user.email,role:'firefighter',active:true,approved:false,inviteId:id});batch.update(ref,{status:'used',usedBy:user.uid,usedAt:serverTimestamp()});await batch.commit();if(!current())return;
+   snap=await getDocFromServer(doc(db,'members',user.uid));if(!current())return;
+  }
+  const m=snap.data();if(m&&inviteId){inviteId='';history.replaceState(null,'',baseURL);}
+  if(!m){pending('Invitation required','Open the invitation link supplied by your administrator.');}
+  else if(m.active!==true){pending('Membership inactive','Contact an administrator.');}
+  else if(m.approved!==true){pending('Awaiting approval','Your membership is awaiting administrator approval. Check status after approval.');}
+  else{showProfile(m);el('dashboard').hidden=false;}
+  status.textContent='';
+ }catch{if(current()){pending('Unable to continue','Check your connection, invited email, or ask an administrator for a valid invitation.');status.textContent='';}}
+}
+onAuthStateChanged(auth,checkUser);
+el('checkMembership').onclick=()=>{if(auth.currentUser)checkUser(auth.currentUser);};
+el('pendingLogout').onclick=()=>signOut(auth).catch(()=>{status.textContent='Sign out failed.';});
+el('verify').onclick=async()=>{const user=auth.currentUser;if(!user||!inviteId)return;el('verify').disabled=true;try{await sendEmailVerification(user,{url:inviteURL(inviteId)});status.textContent='Verification email sent. Check your inbox and spam folder.';}catch{status.textContent='Unable to send verification email. Wait and try again.';}finally{el('verify').disabled=false;}};
+async function joinAccount(create){if(!inviteId)return;const form=el('joinForm');if(!form.reportValidity())return;el('createAccount').disabled=el('existingAccount').disabled=true;try{const email=el('joinEmail').value.trim().toLowerCase(),password=el('joinPassword').value;await (create?createUserWithEmailAndPassword:signInWithEmailAndPassword)(auth,email,password);el('joinPassword').value='';}catch{status.textContent='Unable to continue. If you already created an account, use Sign in to existing account. Check email and password.';}finally{el('createAccount').disabled=el('existingAccount').disabled=false;}}
+el('joinForm').onsubmit=e=>{e.preventDefault();joinAccount(true);};el('existingAccount').onclick=()=>joinAccount(false);
 el('logout').onclick=async()=>{clearPanel();el('dashboard').hidden=true;try{await signOut(auth);status.textContent='Signed out.';}catch{status.textContent='Sign out failed. Try again.';el('dashboard').hidden=false;}};
-el('admin').onclick=()=>{if(!isAdmin(profile))return;el('dashboard').hidden=true;el('adminPanel').hidden=false;loadMembers();};
+el('admin').onclick=()=>{if(!isAdmin(profile))return;el('dashboard').hidden=true;el('adminPanel').hidden=false;loadMembers();loadInvites();};
 el('back').onclick=()=>{clearPanel();el('dashboard').hidden=!profile;};el('refresh').onclick=()=>loadMembers();
 function addText(parent,tag,value){const node=document.createElement(tag);node.textContent=value;parent.append(node);return node;}
 function permitted(actor,target,uid,actorUid){return actorUid!==uid&&target.superAdmin!==true&&(actor.superAdmin===true||(['officer','trustee'].includes(actor.role)&&target.role==='firefighter'));}
@@ -53,4 +90,19 @@ async function loadMembers(message=''){
  }catch{if(current())el('adminStatus').textContent='Unable to load members. Check your connection and administrator permissions.';}
 }
 async function changeMember(id,field,value,label,expected){if(busy)return;const uid=auth.currentUser?.uid;if(!uid||!confirm(label+'?'))return;busy=true;el('adminStatus').textContent='Saving...';try{const actor=await membership(uid);const target=(await getDocFromServer(doc(db,'members',id))).data();if(auth.currentUser?.uid!==uid||!target||!permitted(actor,target,id,uid)||!isAdmin(actor)||(field==='role'&&actor.superAdmin!==true))throw new Error('Permission denied');if(target[field]!==expected)throw new Error('Member changed');await updateDoc(doc(db,'members',id),{[field]:value});if(auth.currentUser?.uid===uid)await loadMembers('Member updated successfully.');}catch{if(auth.currentUser?.uid===uid)await loadMembers('Update failed or member changed. Review the refreshed list and try again.');}finally{busy=false;}}
+
+
+async function loadInvites(message=''){
+ const uid=auth.currentUser?.uid,ticket=++inviteGeneration,panelGeneration=generation;
+ const current=()=>auth.currentUser?.uid===uid&&ticket===inviteGeneration&&!el('adminPanel').hidden;
+ if(!uid||el('adminPanel').hidden)return;
+ el('inviteList').replaceChildren();el('inviteStatus').textContent='Loading invitations...';
+ try{const snap=await getDocsFromServer(collection(db,'invitations'));if(!current())return;
+ for(const record of snap.docs){const m=record.data(),card=document.createElement('div');card.className='member';el('inviteList').append(card);addText(card,'h3',m.name);addText(card,'p',m.email);const expires=m.expiresAt?.toDate();const valid=m.status==='pending'&&expires&&expires>Date.now();addText(card,'p',m.status==='pending'&&!valid?'Expired':m.status);if(expires)addText(card,'p','Expires: '+expires.toLocaleString());
+ if(valid){const link=inviteURL(record.id);const copy=addText(card,'button','Copy invitation link');copy.onclick=async()=>{try{await navigator.clipboard.writeText(link);el('inviteStatus').textContent='Link copied. Paste into a text or email.';}catch{prompt('Copy this invitation link:',link);}};const share=addText(card,'button','Share invitation');share.className='secondary';share.onclick=async()=>{if(navigator.share){try{await navigator.share({title:'THE DEUCE invitation',text:'You are invited to THE DEUCE.',url:link});}catch{}}else{prompt('Copy and share this link:',link);}};}
+ if(m.status==='pending'){const cancel=addText(card,'button','Cancel invitation');cancel.className='danger';cancel.onclick=async()=>{if(inviteBusy||!confirm('Cancel this invitation?'))return;inviteBusy=true;try{await updateDoc(record.ref,{status:'revoked'});if(current())await loadInvites('Invitation canceled.');}catch{if(current())el('inviteStatus').textContent='Cancellation failed.';}finally{inviteBusy=false;}};}}
+ el('inviteStatus').textContent=message||`${snap.size} invitation(s)`;
+ }catch{if(current())el('inviteStatus').textContent='Unable to load invitations.';}}
+el('refreshInvites').onclick=()=>loadInvites();
+el('inviteForm').onsubmit=async e=>{e.preventDefault();if(inviteBusy)return;const uid=auth.currentUser?.uid;if(!uid)return;inviteBusy=true;el('generateInvite').disabled=true;try{const name=el('inviteName').value.trim(),email=el('inviteEmail').value.trim().toLowerCase();if(!name||!email)throw Error('Missing fields');const id=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');await setDoc(doc(db,'invitations',id),{name,email,role:'firefighter',status:'pending',createdBy:uid,createdAt:serverTimestamp(),expiresAt:Timestamp.fromMillis(Date.now()+7*86400000-60000)});if(auth.currentUser?.uid===uid&&!el('adminPanel').hidden){el('inviteForm').reset();await loadInvites('Invitation created. Copy or share its link below.');}}catch{if(auth.currentUser?.uid===uid)el('inviteStatus').textContent='Unable to create invitation. Check permissions, connection and device clock.';}finally{inviteBusy=false;el('generateInvite').disabled=false;}};
 </script></body></html>
